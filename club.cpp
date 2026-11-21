@@ -28,6 +28,7 @@ void bajaSocio();
 void listarPadron();
 void registrarPago();
 bool insertarPago(Pago nuevo);
+void reporteCobranza();
 
 int main() {
     // Si los archivos no existen los creo vacios: "ab" crea y no borra nada.
@@ -51,7 +52,7 @@ int main() {
             case 3: bajaSocio(); break;
             case 4: listarPadron(); break;
             case 5: registrarPago(); break;
-            case 6: cout << "Todavia no implementado" << endl; break;
+            case 6: reporteCobranza(); break;
             case 0: cout << "Hasta luego" << endl; break;
             default: cout << "Opcion invalida" << endl;
         }
@@ -347,4 +348,75 @@ bool insertarPago(Pago nuevo) {
     }
 
     return true;
+}
+
+// Corte de control por idSocio en una sola pasada: como pagos.dat esta ordenado por
+// socio, todos los pagos de un mismo socio vienen juntos. El nombre lo traigo por PUP.
+void reporteCobranza() {
+    FILE* pagos = fopen("pagos.dat", "rb");
+    FILE* socios = fopen("socios.dat", "rb");
+
+    if (pagos == NULL || socios == NULL) {
+        cout << "No se pudo abrir pagos.dat o socios.dat" << endl;
+        if (pagos != NULL) fclose(pagos);
+        if (socios != NULL) fclose(socios);
+        return;
+    }
+
+    Pago pago;
+    int leido = fread(&pago, sizeof(Pago), 1, pagos);     // lectura anticipada
+
+    if (leido != 1) {
+        cout << "No hay pagos registrados" << endl;
+        fclose(pagos);
+        fclose(socios);
+        return;
+    }
+
+    cout << "\n=== Reporte de cobranza ===" << endl;
+    cout.width(8);  cout << "Socio";
+    cout.width(36); cout << "Nombre";
+    cout.width(16); cout << "Cuotas pagadas";
+    cout << "Total" << endl;
+
+    float totalClub = 0;
+    int sociosQuePagaron = 0;
+
+    while (leido == 1) {
+        int idActual = pago.idSocio;      // clave de control del grupo
+        int cuotas = 0;
+        float total = 0;
+
+        while (leido == 1 && pago.idSocio == idActual) {
+            cuotas++;
+            total += pago.monto;
+            leido = fread(&pago, sizeof(Pago), 1, pagos);
+        }
+
+        // Cierre del grupo: como se imprime al salir del ciclo de adentro,
+        // el ultimo socio tambien sale aunque no haya otro despues.
+        Socio socio;
+        char etiqueta[80];
+
+        if (buscarSocioPUP(socios, idActual, socio)) {
+            strcpy(etiqueta, socio.nombre);
+            if (!socio.activo) strcat(etiqueta, " (dado de baja)");
+        } else {
+            strcpy(etiqueta, "(socio inexistente)");
+        }
+
+        cout.width(8);  cout << idActual;
+        cout.width(36); cout << etiqueta;
+        cout.width(16); cout << cuotas;
+        cout << "$" << total << endl;
+
+        totalClub += total;
+        sociosQuePagaron++;
+    }
+
+    cout << "\nTotal recaudado: $" << totalClub << endl;
+    cout << "Socios que pagaron: " << sociosQuePagaron << endl;
+
+    fclose(pagos);
+    fclose(socios);
 }
