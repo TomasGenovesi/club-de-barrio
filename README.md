@@ -1,7 +1,7 @@
 # TP Recuperatorio AyED 2026 — El Club de Barrio
 
-**Nombre:** _(completar)_
-**Comisión:** _(completar)_
+**Nombre:** Tomas Genovesi
+**Comisión:** k1002
 
 ## Cómo se compila y se corre
 
